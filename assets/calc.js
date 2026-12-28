@@ -137,6 +137,14 @@
         " a piece would pay your benchmark wage." + tail;
     }
 
+    if (r.verdict === "no_benchmark" && P.benchmarkMissing(raw("benchmarkAmount"),
+        raw("benchmarkPeriod"), raw("benchmarkDaysPerMonth"), raw("benchmarkHoursPerDay")) === "days") {
+      return "Your own time on this batch earns " + rate + " an hour at " +
+        money(r.currentPrice) + " a piece. Your wage is set per month: enter the working days " +
+        "in a month (26 under India's central rules; check your State's notification) to " +
+        "compare it." + tail;
+    }
+
     if (r.verdict === "no_benchmark") {
       return "Your own time on this batch earns " + rate + " an hour at " +
         money(r.currentPrice) + " a piece. Enter the minimum wage notified where you work " +
@@ -233,9 +241,18 @@
     setText("b-retail-label", "Retail or direct — wholesale " + signedPct(r.retailMarkupPct));
     setMoneyCell("b-retail", r.priceRetail, priced);
 
-    /* the benchmark hint beside the wage field */
+    /* the benchmark hint beside the wage field, with its arithmetic, so the
+     * divisor applied to a monthly figure shows on screen and in print */
+    var monthly = raw("benchmarkPeriod") === "month";
+    var missing = P.benchmarkMissing(raw("benchmarkAmount"), raw("benchmarkPeriod"),
+      raw("benchmarkDaysPerMonth"), raw("benchmarkHoursPerDay"));
     setText("bm-hint", r.hasBenchmark
-      ? "your benchmark works out at " + money(r.benchmarkHourly) + " an hour"
+      ? "your benchmark works out at " + money(r.benchmarkHourly) + " an hour (" +
+        money(P.nonNeg(raw("benchmarkAmount"))) + (monthly ? " a month ÷ " +
+        trimNum(P.nonNeg(raw("benchmarkDaysPerMonth")), 2) + " days" : " a day") +
+        " ÷ " + hours(P.nonNeg(raw("benchmarkHoursPerDay"))) + ")"
+      : missing === "days" ? "enter the working days in a month to turn your monthly figure into a daily one"
+      : missing === "hours" ? "enter the hours in a working day to get an hourly benchmark"
       : "enter the wage above to get an hourly benchmark");
   }
 

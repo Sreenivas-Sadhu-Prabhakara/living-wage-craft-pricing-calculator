@@ -105,6 +105,15 @@
     return period === "month" ? div(a, nonNeg(daysPerMonth)) : a;
   }
 
+  /* Which field stops a typed wage from giving an hourly benchmark ("" when
+   * none does), so the page names it instead of asking again for the wage. */
+  function benchmarkMissing(amount, period, daysPerMonth, hoursPerDay) {
+    if (!(nonNeg(amount) > 0)) { return "amount"; }
+    if (period === "month" && !(nonNeg(daysPerMonth) > 0)) { return "days"; }
+    if (!(nonNeg(hoursPerDay) > 0)) { return "hours"; }
+    return "";
+  }
+
   /* ---------------- the model ---------------- */
 
   /* price(input) -> result
@@ -296,6 +305,7 @@
     WAGE_REFERENCE: WAGE_REFERENCE,
     WAGE_PERIODS: WAGE_PERIODS,
     dailyFromNotified: dailyFromNotified,
+    benchmarkMissing: benchmarkMissing,
     DEFAULT_RETAIL_MARKUP_PCT: DEFAULT_RETAIL_MARKUP_PCT,
     DEFAULT_EXPORT_UPLIFT_PCT: DEFAULT_EXPORT_UPLIFT_PCT,
     DEFAULT_MARGIN_PCT: DEFAULT_MARGIN_PCT,

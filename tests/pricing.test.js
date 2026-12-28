@@ -775,6 +775,18 @@ check("the module source no longer says 'for the relevant scheduled employment'"
   var got = P.dailyFromNotified(c[1], c[2], c[3]);
   check("dailyFromNotified: " + c[0], same(got, c[4]), "expected " + show(c[4]) + ", got " + show(got));
 });
+/* ---- a typed wage that cannot become hourly names the missing field ---- */
+[
+  ["nothing typed", "", "day", 26, 8, "amount"],
+  ["monthly with the days cleared", 15600, "month", "", 8, "days"],
+  ["monthly with zero days", 15600, "month", 0, 8, "days"],
+  ["daily ignores a blank days field", 600, "day", "", 8, ""],
+  ["hours cleared", 600, "day", 26, "", "hours"],
+  ["monthly, all set", 15600, "month", 26, 8, ""]
+].forEach(function (c) {
+  var got = P.benchmarkMissing(c[1], c[2], c[3], c[4]);
+  check("benchmarkMissing: " + c[0], got === c[5], "expected " + show(c[5]) + ", got " + show(got));
+});
 (function () {
   /* A monthly Rs 15,600 at 26 days and 8 hours is Rs 75 an hour, the same as
    * typing Rs 600 a day: the verdict must not depend on how it was notified. */
