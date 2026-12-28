@@ -13,33 +13,47 @@
   "use strict";
 
   /* ------------------------------------------------------------------ *
-   * INDICATIVE wage reference — the ONLY place a wage figure is written.
+   * Wage reference: the ONLY place wage rules are written. Checked
+   * 29 December 2026.
    *
-   * These are placeholders so the benchmark field is never blank. They are
-   * NOT authoritative and NOT legal advice. Statutory minimum wages are
-   * fixed per region and per skill category and are revised regularly, so
-   * every user must replace these with the figure in their own current
-   * notification:
-   *   India        — the minimum-wage notification of the State Government
-   *                  labour department for the relevant scheduled employment
-   *                  and skill category (or the central rate where it applies).
-   *   Philippines  — the Wage Order of the Regional Tripartite Wages and
-   *                  Productivity Board (DOLE) for the relevant region.
-   * Rates are published as DAILY figures in both countries, which is why the
-   * benchmark is entered as a daily wage plus the hours in a working day.
+   * No wage AMOUNT is shipped. Minimum wages differ by State (India) and by
+   * region and sector (Philippines) and change several times a year, so any
+   * prefilled figure is right only by chance and wrong for most users. The
+   * benchmark stays empty, and the page says "No benchmark set", until the
+   * user types the figure from their own current notification.
+   *
+   *   India - the minimum wage your State has notified for your area and
+   *     skill level, under the Code on Wages, 2019 (sections 5-9). The Code
+   *     has been in force since 21 November 2025, replaced the Minimum Wages
+   *     Act 1948, and covers every employment, so there is no longer a
+   *     "scheduled employment" to look up (before 21 November 2025 only
+   *     scheduled employments were covered). The Code protects employees; a
+   *     self-employed maker uses the figure only as a pricing benchmark.
+   *     A wage period may be daily, weekly, fortnightly or monthly, so a
+   *     notified figure can be monthly. Wages (Central) Rules, 2026 (from
+   *     8 May 2026): daily = monthly / 26, hourly = daily / 8. A State may use
+   *     another divisor (Arunachal Pradesh: 30), so both are editable.
+   *   Philippines - the daily rate in your region's current Wage Order of the
+   *     Regional Tripartite Wages and Productivity Board (DOLE), for your
+   *     sector and establishment size. Regional rates are daily.
+   *
+   * Sources: https://www.taxmann.com/post/blog/analysis-the-code-on-wages/ ;
+   * https://prsindia.org/billtrack/code-on-wages-central-rules-2026 .
    * ------------------------------------------------------------------ */
-  var INDICATIVE_WAGE_REFERENCE = {
+  var WAGE_REFERENCE = {
     INR: {
-      daily: 500,
       hoursPerDay: 8,
-      authority: "your State Government minimum-wage notification"
+      daysPerMonth: 26,
+      authority: "the minimum wage your State has notified for your area and skill level (Code on Wages, 2019; it covers every trade since 21 November 2025)"
     },
     PHP: {
-      daily: 600,
       hoursPerDay: 8,
-      authority: "your DOLE regional wage order"
+      daysPerMonth: 26,
+      authority: "the daily rate in your region's current DOLE Regional Wage Board order, for your sector and establishment size"
     }
   };
+
+  var WAGE_PERIODS = ["day", "month"];
 
   /* Craft-trade pricing conventions, also user-editable in the page.
    * Retail at twice wholesale is the long-standing craft practice that stops a
@@ -83,6 +97,14 @@
     return b > 0 ? fin(a / b) : 0;
   }
 
+  /* The daily benchmark from the figure as notified. A monthly figure is
+   * divided by the working days in a month (26 under India's central rules;
+   * a State may use another number). Unknown periods are read as daily. */
+  function dailyFromNotified(amount, period, daysPerMonth) {
+    var a = nonNeg(amount);
+    return period === "month" ? div(a, nonNeg(daysPerMonth)) : a;
+  }
+
   /* ---------------- the model ---------------- */
 
   /* price(input) -> result
@@ -103,8 +125,11 @@
    *   5. The implied hourly rate = (revenue at the price you charge today
    *      minus everything you actually paid out) / your own hours. This is
    *      the wage you are paying yourself.
-   *   6. The benchmark is whatever the user enters: a daily wage and the
-   *      hours in their working day.
+   *   6. The benchmark is whatever the user enters: a daily wage (see
+   *      dailyFromNotified for a monthly one) and the hours in their
+   *      working day. Nothing is assumed when it is blank.
+   *   7. With no target wage the full-cost and fair prices would cost the
+   *      maker's own time at zero, so they are reported as not available.
    */
   function price(input) {
     var i = input || {};
@@ -145,6 +170,7 @@
     /* --- rule 4: the maker's own time, costed --- */
     var makerHours = fin(hoursMaking + hoursUnpaid);
     var hasMakerHours = makerHours > 0;
+    var hasTargetWage = targetWage > 0;
     var makerPayAtTarget = fin(makerHours * targetWage);
 
     /* Cash cost = every rupee or peso that leaves the maker's hands.
@@ -219,6 +245,7 @@
       makerHours: makerHours,
       hasMakerHours: hasMakerHours,
       targetWage: targetWage,
+      hasTargetWage: hasTargetWage,
       marginPct: marginPct,
       retailMarkupPct: retailMarkupPct,
       exportUpliftPct: exportUpliftPct,
@@ -266,7 +293,9 @@
   }
 
   var CraftPricing = {
-    INDICATIVE_WAGE_REFERENCE: INDICATIVE_WAGE_REFERENCE,
+    WAGE_REFERENCE: WAGE_REFERENCE,
+    WAGE_PERIODS: WAGE_PERIODS,
+    dailyFromNotified: dailyFromNotified,
     DEFAULT_RETAIL_MARKUP_PCT: DEFAULT_RETAIL_MARKUP_PCT,
     DEFAULT_EXPORT_UPLIFT_PCT: DEFAULT_EXPORT_UPLIFT_PCT,
     DEFAULT_MARGIN_PCT: DEFAULT_MARGIN_PCT,

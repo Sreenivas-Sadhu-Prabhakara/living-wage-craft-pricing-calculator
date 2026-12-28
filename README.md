@@ -4,6 +4,8 @@ A free, open-source single-page calculator that prices a batch of handmade work
 with the maker's own hours counted as a real cost — and then tells the maker, in
 plain words, what hourly wage their current price is actually paying them.
 
+Part of **Open MSME**: free tools for micro and small businesses in India and the Philippines. [All tools](https://sreenivas-sadhu-prabhakara.github.io/openmsme/)
+
 Most craft costing counts materials and stops. The hours go in free, the unpaid
 hours (sourcing, packing, photographs, answering buyers, keeping accounts) are
 never counted at all, and the price ends up near cost. This page is built around
@@ -12,7 +14,8 @@ the one number that exposes that:
 > revenue at your price − the cash you paid out, divided by your own hours
 
 That figure is the headline. Beside it sits a wage benchmark **you** type in —
-a daily minimum or living wage and the hours in your working day — and if your
+a minimum or living wage per day or per month, and the hours in your working
+day — and if your
 implied rate falls below it, the page says so and shows how much more each piece
 has to carry.
 
@@ -43,22 +46,25 @@ pesos.
 
 ## The wage reference
 
-The benchmark is **whatever you enter**. There is no authoritative rate baked in,
-because there cannot be one: statutory minimum wages are fixed per state or
-region and per skill category, and are revised regularly.
+The benchmark is **whatever you enter**. No wage amount is built in, because no
+single one is right: minimum wages are fixed per State (India) or per region and
+sector (Philippines) and change several times a year. Until you type a figure the
+page says "No benchmark set", and until you set the hourly wage you intend to pay
+yourself it shows no full-cost or fair price (those would value your time at
+nothing). The rules below live in one place in the code (`WAGE_REFERENCE` in
+`assets/pricing.js`). Checked 29 December 2026.
 
-- **India** — the minimum-wage notification of your State Government labour
-  department for the relevant scheduled employment and skill category (or the
-  central rate where it applies).
-- **Philippines** — the Wage Order of your Regional Tripartite Wages and
-  Productivity Board under the Department of Labor and Employment (DOLE).
+| Rule | What the page does | In force | Source |
+|---|---|---|---|
+| **India: Code on Wages, 2019** (sections 5-9) replaced the Minimum Wages Act 1948 and covers **every** employment; each State sets its own rates by area and skill level | Asks for the figure your State has notified for your area and skill level; no "scheduled employment" to look up | from 21 November 2025 (before that only scheduled employments were covered) | https://www.taxmann.com/post/blog/analysis-the-code-on-wages/ |
+| **India: wage period** may be daily, weekly, fortnightly or monthly | Lets you enter the figure per day or per month | from 21 November 2025 | same |
+| **India: Wages (Central) Rules, 2026** convert monthly = daily x 26, hourly = daily / 8 | Divides a monthly figure by 26 working days (editable: a State may use another number, Arunachal Pradesh uses 30), then by 8 hours (editable) | from 8 May 2026 | https://prsindia.org/billtrack/code-on-wages-central-rules-2026 |
+| **Philippines: regional Wage Orders** of the Regional Tripartite Wages and Productivity Boards (DOLE), under RA 6727 | Asks for the daily rate in your region's current order, for your sector and establishment size (for example Metro Manila PHP 755, or PHP 718 for agriculture, retail or service shops with 15 workers or fewer, and manufacturers with fewer than 10; many regions are below PHP 600, and several change between December 2026 and May 2027) | per regional order | DOLE National Wages and Productivity Commission, https://nwpc.dole.gov.ph/ |
 
-Both countries publish these as **daily** figures, which is why the page asks for
-a daily wage plus the hours in a working day and derives the hourly benchmark
-from them. The fields open with a round indicative placeholder so nothing is
-blank; it is labelled as indicative in the page, lives in exactly one place in
-the code (`INDICATIVE_WAGE_REFERENCE` in `assets/pricing.js`), and should be
-replaced with your own current figure before you trust a single number here.
+The Code on Wages protects employees. A self-employed maker uses the figure only
+as a benchmark for their own pay. Earlier versions of this page opened with INR
+500 and PHP 600 a day filled in; neither was a current rate for most users, and
+both are gone. The page saves nothing, so there is no stored figure to update.
 
 ## How to run
 
@@ -78,7 +84,7 @@ All the costing rules live in `assets/pricing.js`, a pure module with no DOM and
 no network access, so they can be exercised on their own:
 
 ```sh
-node tests/pricing.test.js
+node --test        # or: node tests/pricing.test.js
 ```
 
 That runs a table of scenarios and edge cases — zero hours, zero quantity, a

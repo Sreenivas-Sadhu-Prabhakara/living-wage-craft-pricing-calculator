@@ -37,7 +37,7 @@
       <p class="lede">Costs a batch of handmade work with your own hours counted, shows the hourly wage you are actually paying yourself, and sets wholesale, retail and export prices that pay for your time.</p>
       <div class="who">
         <span class="pill">Artisans, SHG leaders, craft founders</span>
-        <span class="pill reg">Minimum-wage notifications · IN state boards, PH DOLE</span>
+        <span class="pill reg">Minimum wage · IN Code on Wages 2019 · PH DOLE regional wage orders</span>
       </div>
     </div>
   </section>
@@ -115,10 +115,27 @@
 
         <div class="row2">
           <div class="field">
-            <label for="benchmarkDaily">Minimum or living wage per day <span class="hint">from your own notification</span></label>
+            <label for="benchmarkAmount">Minimum or living wage <span class="hint">from your own notification</span></label>
             <div class="inp has-pre">
               <span class="pre">₹</span>
-              <input type="number" id="benchmarkDaily" min="0" step="any" inputmode="decimal">
+              <input type="number" id="benchmarkAmount" min="0" step="any" inputmode="decimal" placeholder="type your figure">
+            </div>
+          </div>
+          <div class="field">
+            <label for="benchmarkPeriod">That figure is</label>
+            <select id="benchmarkPeriod">
+              <option value="day" selected>per day</option>
+              <option value="month">per month</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="benchmarkDaysPerMonth">Working days in a month <span class="hint">used only for a monthly figure</span></label>
+            <div class="inp has-suf">
+              <input type="number" id="benchmarkDaysPerMonth" min="0" step="any" inputmode="decimal">
+              <span class="suf">days</span>
             </div>
           </div>
           <div class="field">
@@ -134,12 +151,12 @@
           <label for="targetWage">Hourly wage you intend to pay yourself <span class="hint" id="bm-hint">&nbsp;</span></label>
           <div class="inp has-pre has-suf">
             <span class="pre">₹</span>
-            <input type="number" id="targetWage" min="0" step="any" inputmode="decimal">
+            <input type="number" id="targetWage" min="0" step="any" inputmode="decimal" placeholder="type your figure">
             <span class="suf">/h</span>
           </div>
         </div>
 
-        <div class="note">The daily wage is pre-filled with an indicative placeholder only. Statutory minimum wages differ by state or region and by skill category, and are revised regularly — type in the figure from your own current notification.</div>
+        <div class="note">No wage figure is filled in for you, because the right one depends on where you work. India: use the minimum wage your State has notified for your area and skill level; since 21 November 2025 it applies to every trade under the Code on Wages, 2019. It may be notified per day or per month: India's central rules turn a month into days by dividing by 26, and your State may use another number (Arunachal Pradesh uses 30). Philippines: use the daily rate in your region's current wage order, for your sector and establishment size; several regions change between December 2026 and May 2027.</div>
 
         <h3>Money you pay out</h3>
 
@@ -273,7 +290,7 @@
       <h2>How it works</h2>
       <p>Most craft pricing starts from materials and stops there. This one starts from your hours. Materials for the whole batch are grossed up by wastage, because offcuts and spoiled dye are material you paid for and cannot sell. Money you actually handed to helpers or job-workers is added as it stands. Your monthly overhead — rent, power, tools, packing, travel to the market — is divided by the number of batches you make in a month, so each batch carries its share. Those three together are the cash that left your hands. Your own time is deliberately kept out of that figure.</p>
       <p>Seconds are taken off the piece count, not off the materials: you bought clay or thread for the whole batch, so the cost of the batch has to be carried by the pieces you can actually sell. Making hours and unpaid hours are added together — sourcing, packing, photographs, answering buyers and keeping accounts are work, and leaving them out is the most common reason a maker's price is too low.</p>
-      <p>The headline number is then simple arithmetic: take the revenue your current price would earn on the saleable pieces, subtract the cash you paid out, and divide what is left by your own hours. That is the hourly wage you are paying yourself, whatever your margin says. It is compared with the benchmark you entered — a daily minimum or living wage divided by the hours in your working day — and if it falls short, the page says so and shows how much more each piece has to carry.</p>
+      <p>The headline number is then simple arithmetic: take the revenue your current price would earn on the saleable pieces, subtract the cash you paid out, and divide what is left by your own hours. That is the hourly wage you are paying yourself, whatever your margin says. It is compared with the benchmark you entered — a minimum or living wage per day (or per month, divided by the working days in a month) divided by the hours in your working day — and if it falls short, the page says so and shows how much more each piece has to carry.</p>
       <p>In short: <code>cash out = materials × (1 + wastage%) + helpers + overhead ÷ batches</code>, <code>saleable = pieces × (1 − seconds%)</code>, <code>your hourly rate = (price × saleable − cash out) ÷ (making hours + unpaid hours)</code>. The price bands run the other way: <code>full cost = (cash out + hours × your target wage) ÷ saleable</code>, then <code>wholesale = full cost × (1 + margin%)</code>, with retail and export as a markup and an uplift on wholesale.</p>
 
       <details class="assumptions">
@@ -283,15 +300,15 @@
           <li>Seconds reduce the saleable pieces, not the materials, so the whole batch cost is carried by what you can sell. Seconds are treated as unsellable, not as discounted B-grade stock.</li>
           <li>Monthly overhead is divided by the batches you make in a month. If either figure is blank, no overhead is allocated rather than dividing by zero.</li>
           <li>Making hours and unpaid hours are added together and costed at the hourly wage you set for yourself.</li>
-          <li>Benchmark hourly wage = daily wage ÷ hours in a working day. Both are yours to enter; minimum wages in India and the Philippines are published as daily figures.</li>
-          <li>Indicative placeholder figures only, shown until you type your own: <span id="ref-inr">—</span>; <span id="ref-php">—</span>. These are round numbers for illustration, not current, authoritative or region-specific rates.</li>
+          <li>Benchmark hourly wage = daily wage ÷ hours in a working day; a monthly figure is first divided by the working days in a month. Every figure is yours to enter. Philippine regional minimum wages are daily; an Indian one may be daily or monthly.</li>
+          <li>Where the figure comes from: <span id="ref-inr">—</span>; <span id="ref-php">—</span>. No amount is filled in: until you type one the page shows "No benchmark set", and until you set your own hourly wage it shows no full-cost or fair price.</li>
           <li>Starting conventions, all editable: margin <span id="ref-margin">—</span> on full cost; retail at <span id="ref-retail">—</span> over wholesale, the long-standing craft practice that stops a maker undercutting the shops that stock them; export uplift <span id="ref-export">—</span> over wholesale as a buffer for documentation, forwarding and currency movement.</li>
           <li>A margin below −100% is clamped to −100%, so a price never goes negative. Negative entries for money, hours and piece counts are read as zero.</li>
           <li>GST, VAT, income tax, marketplace commission, payment charges and shipping to the buyer are not included. Add them on top of the band you choose.</li>
         </ul>
       </details>
 
-      <div class="note">An estimate to price with, not a wage determination or legal advice. The benchmark is only as good as the figure you type in: take it from your current State Government minimum-wage notification in India, or your regional Wage Order from the DOLE regional wages and productivity board in the Philippines, for the right scheduled employment and skill category. Nothing you enter leaves your device.</div>
+      <div class="note">An estimate to price with, not a wage determination or legal advice. The benchmark is only as good as the figure you type in: take it from your State's current minimum-wage notification for your area and skill level in India (Code on Wages, 2019; every trade is covered since 21 November 2025, where before only scheduled employments were), or from your region's current Wage Order from the DOLE Regional Tripartite Wages and Productivity Board in the Philippines. The Code protects employees; as a self-employed maker you use it as a benchmark for your own pay. Nothing you enter leaves your device.</div>
     </section>
   </div>
 </main>

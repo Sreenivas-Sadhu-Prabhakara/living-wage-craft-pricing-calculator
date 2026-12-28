@@ -16,13 +16,14 @@
   /* Fields whose starting values come from the named constants in pricing.js,
    * never from markup, so there is one place to change them. Once the user
    * types in one of these it is theirs and is never overwritten. */
-  var SEEDED = ["benchmarkDaily", "benchmarkHoursPerDay", "targetWage",
+  var SEEDED = ["benchmarkHoursPerDay", "benchmarkDaysPerMonth",
                 "marginPct", "retailMarkupPct", "exportUpliftPct"];
-  var CURRENCY_SEEDED = ["benchmarkDaily", "targetWage"];
+  /* No wage amount is ever seeded: see WAGE_REFERENCE in pricing.js. */
+  var CURRENCY_SEEDED = [];
   var dirty = {};
 
   var FIELDS = ["batchQty", "materialsCost", "wastagePct", "secondsPct",
-                "hoursMaking", "hoursUnpaid", "targetWage", "benchmarkDaily",
+                "hoursMaking", "hoursUnpaid", "targetWage",
                 "benchmarkHoursPerDay", "hiredLabour", "overheadMonth",
                 "batchesPerMonth", "currentPrice", "marginPct",
                 "retailMarkupPct", "exportUpliftPct"];
@@ -42,7 +43,6 @@
   }
 
   function money(n) { return fmt(n, cur, 2); }
-  function money0(n, code) { return fmt(n, code || cur, 0); }
 
   /* Big headline figure: drop the paise once the number is long enough that
    * two decimals would push it out of a 360px card. */
@@ -97,6 +97,8 @@
   function readInput() {
     var o = {};
     for (var i = 0; i < FIELDS.length; i++) { o[FIELDS[i]] = raw(FIELDS[i]); }
+    o.benchmarkDaily = P.dailyFromNotified(raw("benchmarkAmount"), raw("benchmarkPeriod"),
+      raw("benchmarkDaysPerMonth"));
     return o;
   }
 
@@ -137,8 +139,9 @@
 
     if (r.verdict === "no_benchmark") {
       return "Your own time on this batch earns " + rate + " an hour at " +
-        money(r.currentPrice) + " a piece. Enter a daily wage and the hours in your working " +
-        "day to see how that compares with the minimum or living wage where you are." + tail;
+        money(r.currentPrice) + " a piece. Enter the minimum wage notified where you work " +
+        "(or a living wage) and the hours in your working day to see how that compares. " +
+        "This page ships no wage figure, because the right one depends on your State or region." + tail;
     }
 
     if (r.verdict === "below_benchmark") {
@@ -213,23 +216,27 @@
     /* per piece */
     setMoneyCell("u-price", r.currentPrice, true);
     setMoneyCell("u-cash", r.cashCostPerUnit, r.hasSaleableUnits);
-    setText("u-full-label", "Full cost with your time at " + money(r.targetWage) + " an hour");
-    setMoneyCell("u-full", r.fullCostPerUnit, r.hasSaleableUnits);
-    setMoneyCell("u-gap", r.gapPerUnit, r.hasSaleableUnits);
+    /* Without a target wage these prices would value your time at nothing. */
+    var priced = r.hasSaleableUnits && r.hasTargetWage;
+    setText("u-full-label", r.hasTargetWage
+      ? "Full cost with your time at " + money(r.targetWage) + " an hour"
+      : "Full cost with your time — enter the hourly wage you intend to pay yourself");
+    setMoneyCell("u-full", r.fullCostPerUnit, priced);
+    setMoneyCell("u-gap", r.gapPerUnit, priced);
 
     /* price bands */
     setMoneyCell("b-bench", r.priceAtBenchmark, r.hasSaleableUnits && r.hasBenchmark);
     setText("b-whole-label", "Wholesale — full cost " + signedPct(r.marginPct) + " margin");
-    setMoneyCell("b-whole", r.priceWholesale, r.hasSaleableUnits);
+    setMoneyCell("b-whole", r.priceWholesale, priced);
     setText("b-export-label", "Export — wholesale " + signedPct(r.exportUpliftPct));
-    setMoneyCell("b-export", r.priceExport, r.hasSaleableUnits);
+    setMoneyCell("b-export", r.priceExport, priced);
     setText("b-retail-label", "Retail or direct — wholesale " + signedPct(r.retailMarkupPct));
-    setMoneyCell("b-retail", r.priceRetail, r.hasSaleableUnits);
+    setMoneyCell("b-retail", r.priceRetail, priced);
 
     /* the benchmark hint beside the wage field */
     setText("bm-hint", r.hasBenchmark
       ? "your benchmark works out at " + money(r.benchmarkHourly) + " an hour"
-      : "set a daily wage above to get an hourly benchmark");
+      : "enter the wage above to get an hourly benchmark");
   }
 
   /* ---------------- seeding from the named constants ---------------- */
@@ -241,17 +248,15 @@
   }
 
   function seedWageFields(onlyCurrencyDependent) {
-    var ref = P.INDICATIVE_WAGE_REFERENCE[cur];
+    var ref = P.WAGE_REFERENCE[cur];
     if (!ref) { return; }
     var list = onlyCurrencyDependent ? CURRENCY_SEEDED : SEEDED;
     for (var i = 0; i < list.length; i++) {
       var id = list[i];
       if (dirty[id]) { continue; }
-      if (id === "benchmarkDaily") { seed(id, ref.daily); }
-      else if (id === "benchmarkHoursPerDay") { seed(id, ref.hoursPerDay); }
-      else if (id === "targetWage") {
-        seed(id, ref.hoursPerDay > 0 ? ref.daily / ref.hoursPerDay : 0);
-      } else if (id === "marginPct") { seed(id, P.DEFAULT_MARGIN_PCT); }
+      if (id === "benchmarkHoursPerDay") { seed(id, ref.hoursPerDay); }
+      else if (id === "benchmarkDaysPerMonth") { seed(id, ref.daysPerMonth); }
+      else if (id === "marginPct") { seed(id, P.DEFAULT_MARGIN_PCT); }
       else if (id === "retailMarkupPct") { seed(id, P.DEFAULT_RETAIL_MARKUP_PCT); }
       else if (id === "exportUpliftPct") { seed(id, P.DEFAULT_EXPORT_UPLIFT_PCT); }
     }
@@ -260,12 +265,13 @@
   /* The assumptions list quotes the same constants rather than repeating them
    * as literals in the markup. */
   function fillReference() {
-    var inr = P.INDICATIVE_WAGE_REFERENCE.INR;
-    var php = P.INDICATIVE_WAGE_REFERENCE.PHP;
-    setText("ref-inr", "India — " + money0(inr.daily, "INR") + " a day over " +
-      trimNum(inr.hoursPerDay, 2) + " hours, replaced by " + inr.authority);
-    setText("ref-php", "Philippines — " + money0(php.daily, "PHP") + " a day over " +
-      trimNum(php.hoursPerDay, 2) + " hours, replaced by " + php.authority);
+    var inr = P.WAGE_REFERENCE.INR;
+    var php = P.WAGE_REFERENCE.PHP;
+    setText("ref-inr", "India — " + inr.authority + "; a monthly figure ÷ " +
+      trimNum(inr.daysPerMonth, 2) + " working days, then ÷ " + trimNum(inr.hoursPerDay, 2) +
+      " hours (Wages (Central) Rules, 2026)");
+    setText("ref-php", "Philippines — " + php.authority + "; a day of " +
+      trimNum(php.hoursPerDay, 2) + " hours");
     setText("ref-margin", trimNum(P.DEFAULT_MARGIN_PCT, 2) + "%");
     setText("ref-retail", trimNum(P.DEFAULT_RETAIL_MARKUP_PCT, 2) + "%");
     setText("ref-export", trimNum(P.DEFAULT_EXPORT_UPLIFT_PCT, 2) + "%");
@@ -293,6 +299,8 @@
     for (i = 0; i < numbers.length; i++) {
       numbers[i].addEventListener("input", compute);
     }
+    var period = byId("benchmarkPeriod");
+    if (period) { period.addEventListener("change", compute); }
     for (i = 0; i < SEEDED.length; i++) {
       (function (id) {
         var el = byId(id);
@@ -318,6 +326,7 @@
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
         for (var k = 0; k < numbers.length; k++) { numbers[k].value = ""; }
+        if (period) { period.value = "day"; }
         dirty = {};
         seedWageFields(false);
         compute();

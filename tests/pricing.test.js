@@ -32,7 +32,12 @@ function show(v) {
   return String(v);
 }
 
+/* Each check is also a node:test test, so `node --test` counts and reports
+ * every one of them (the gate needs more than one). */
+var nodeTest = require("node:test");
+var assert = require("node:assert");
 function check(label, ok, detail) {
+  nodeTest.test(label, function () { assert.ok(ok, detail || label); });
   if (ok) { pass++; return; }
   fail++;
   failures.push(label + (detail ? "  — " + detail : ""));
@@ -736,17 +741,56 @@ CLAMP_CASES.forEach(function (c) {
   check("clamp: " + show(c[0]), same(P.clamp(c[0], c[1], c[2]), c[3]));
 });
 
-/* ---- the wage reference must stay a single, clearly indicative place ---- */
+/* ---- the wage reference ships rules, never an amount ---- */
 P.CURRENCIES.forEach(function (cur) {
-  var ref = P.INDICATIVE_WAGE_REFERENCE[cur];
+  var ref = P.WAGE_REFERENCE[cur];
   check("wage reference exists for " + cur, !!ref);
-  check("wage reference " + cur + " daily is a positive number",
-    typeof ref.daily === "number" && ref.daily > 0);
-  check("wage reference " + cur + " hours per day is a positive number",
-    typeof ref.hoursPerDay === "number" && ref.hoursPerDay > 0);
+  check("wage reference " + cur + " ships no wage amount (no prefilled benchmark)",
+    ref.daily === undefined && ref.hourly === undefined && ref.monthly === undefined);
+  check("wage reference " + cur + " hours per day is 8",
+    ref.hoursPerDay === 8);
+  check("wage reference " + cur + " days per month defaults to India's central 26",
+    ref.daysPerMonth === 26);
   check("wage reference " + cur + " names the issuing authority",
     typeof ref.authority === "string" && ref.authority.length > 10);
 });
+check("India's reference names the Code on Wages, not scheduled employment",
+  /Code on Wages, 2019/.test(P.WAGE_REFERENCE.INR.authority) &&
+  !/scheduled/i.test(P.WAGE_REFERENCE.INR.authority));
+check("the module source no longer says 'for the relevant scheduled employment'",
+  !/relevant scheduled employment/.test(require("fs").readFileSync(
+    require("path").join(__dirname, "..", "assets", "pricing.js"), "utf8")));
+
+/* ---- a monthly notified wage becomes a daily one ---- */
+[
+  ["daily figure passes through", 600, "day", 26, 600],
+  ["monthly / 26 (central rules)", 15600, "month", 26, 600],
+  ["monthly / 30 (Arunachal Pradesh)", 15600, "month", 30, 520],
+  ["monthly with no divisor gives no benchmark", 15600, "month", 0, 0],
+  ["monthly with blank divisor gives no benchmark", 15600, "month", "", 0],
+  ["unknown period is read as daily", 600, "fortnight?", 26, 600],
+  ["blank amount is no benchmark", "", "month", 26, 0],
+  ["negative amount is no benchmark", -500, "day", 26, 0]
+].forEach(function (c) {
+  var got = P.dailyFromNotified(c[1], c[2], c[3]);
+  check("dailyFromNotified: " + c[0], same(got, c[4]), "expected " + show(c[4]) + ", got " + show(got));
+});
+(function () {
+  /* A monthly Rs 15,600 at 26 days and 8 hours is Rs 75 an hour, the same as
+   * typing Rs 600 a day: the verdict must not depend on how it was notified. */
+  var base = { batchQty: 10, materialsCost: 1000, hoursMaking: 10, currentPrice: 150,
+               targetWage: 75, benchmarkHoursPerDay: 8 };
+  var m = P.price(Object.assign({}, base, { benchmarkDaily: P.dailyFromNotified(15600, "month", 26) }));
+  var d = P.price(Object.assign({}, base, { benchmarkDaily: 600 }));
+  check("monthly and daily notifications give the same hourly benchmark",
+    same(m.benchmarkHourly, 75) && same(d.benchmarkHourly, 75) && m.verdict === d.verdict);
+  check("Rs 50/h earned against Rs 75/h benchmark is below benchmark", m.verdict === "below_benchmark");
+  /* With nothing typed there is no benchmark and no reassuring verdict. */
+  var blank = P.price(Object.assign({}, base, { benchmarkDaily: P.dailyFromNotified("", "day", 26), targetWage: "" }));
+  check("no benchmark typed gives 'no_benchmark', never 'at_or_above'", blank.verdict === "no_benchmark");
+  check("no target wage typed is reported, so no price values your time at zero",
+    blank.hasTargetWage === false && m.hasTargetWage === true);
+})();
 check("retail markup default is the craft keystone convention",
   P.DEFAULT_RETAIL_MARKUP_PCT === 100);
 check("export uplift default is a documented buffer",
@@ -781,4 +825,4 @@ console.log("cases:   " + CASES.length + " scenarios + " +
   (NUM_CASES.length + NONNEG_CASES.length + CLAMP_CASES.length) + " helper rows");
 console.log("asserts: " + (pass + fail) + "   passed: " + pass + "   failed: " + fail);
 console.log(fail === 0 ? "RESULT: PASS" : "RESULT: FAIL");
-process.exit(fail === 0 ? 0 : 1);
+/* No process.exit: node:test sets a failing exit code itself. */
